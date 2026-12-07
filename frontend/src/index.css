@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.anim-up { animation: fade-up .35s ease-out both; }
+.anim-in { animation: slide-in .25s ease-out both; }
+@keyframes float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(24px, 18px); } }
+.anim-float { animation: float 12s ease-in-out infinite; }
