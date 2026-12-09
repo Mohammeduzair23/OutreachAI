@@ -8,6 +8,13 @@ The application is built around a transparent workflow:
 
 > **Privacy and safety:** OutreachAI does not send emails to founders. Test emails are sent only to the signed-in user's address. Public founder and startup facts are sourced, but generated content never invents unsupported claims. No paid AI service or mandatory API key is required.
 
+
+## 🚀 Live Hosted
+
+Try OutreachAI here: **[http://35.154.89.129](http://35.154.89.129)**
+
+---
+
 ## Features
 
 | Area | Functionality |
