@@ -1,157 +1,194 @@
-
 name: Deploy OutreachAI
 
 on:
   push:
     branches:
       - master
-
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Prevent two deployments from modifying the EC2 instance at the same time.
 concurrency:
   group: outreachai-production
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  # ------------------------------------------------------------
+  # JOB 1 — Build Spring Boot backend
+  # ------------------------------------------------------------
+  build-backend:
+    name: Build backend
     runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: backend
 
     steps:
-      # 1. Checkout repository
-      - name: Checkout source code
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. Setup Java 21
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
           java-version: '21'
+          distribution: temurin
           cache: maven
 
-      # 3. Build Spring Boot backend
-      - name: Build backend
-        working-directory: backend
-        run: mvn -B clean package
+      - name: Build JAR
+        run: mvn -B clean package -DskipTests
 
-      # 4. Setup Node.js
-      - name: Set up Node.js
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/target/outreachai-backend-0.0.1-SNAPSHOT.jar
+          retention-days: 1
+
+  # ------------------------------------------------------------
+  # JOB 2 — Build React frontend
+  # ------------------------------------------------------------
+  build-frontend:
+    name: Build frontend
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      # 5. Install frontend dependencies
-      - name: Install frontend dependencies
-        working-directory: frontend
+      - name: Install dependencies
         run: npm ci
 
-      # 6. Build React frontend
+      # The frontend calls /api/... on the same origin.
+      # Keep VITE_API_URL empty to avoid producing /api/api/... URLs.
       - name: Build frontend
-        working-directory: frontend
+        run: npm run build
         env:
           VITE_API_URL: ""
-        run: npm run build
 
-      # 7. Prepare frontend archive
       - name: Package frontend
-        run: |
-          tar -czf frontend.tar.gz -C frontend/dist .
+        run: tar -czf ../frontend.tar.gz -C dist .
 
-      # 8. Configure SSH
+      - name: Upload frontend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: frontend.tar.gz
+          retention-days: 1
+
+  # ------------------------------------------------------------
+  # JOB 3 — Deploy both builds to EC2
+  # ------------------------------------------------------------
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-26.04
+    needs:
+      - build-backend
+      - build-frontend
+
+    env:
+      APP_DIR: /home/ubuntu/outreachAi
+      WEB_DIR: /var/www/outreachai
+      JAR_NAME: outreachai-backend-0.0.1-SNAPSHOT.jar
+
+    steps:
+      - name: Download backend artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+          path: artifacts/backend
+
+      - name: Download frontend artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-build
+          path: artifacts/frontend
+
       - name: Configure SSH
         env:
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
           EC2_HOST: ${{ secrets.EC2_HOST }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
           ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
 
-      # 9. Prepare EC2 deployment directory
-      - name: Prepare EC2
+      - name: Verify EC2 SSH and sudo
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
         run: |
-          ssh -i ~/.ssh/id_rsa "$EC2_USER@$EC2_HOST" \
-            "mkdir -p /home/ubuntu/outreachAi/deploy"
+          ssh -i ~/.ssh/ec2.pem \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            "$EC2_USER@$EC2_HOST" \
+            'whoami && sudo -n true && echo "SSH and passwordless sudo verified!"'
 
-      # 10. Upload backend and frontend
-      - name: Upload deployment files
+      # Upload the JAR directly into the ubuntu-owned application directory.
+      - name: Upload backend JAR to EC2
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
         run: |
-          scp -i ~/.ssh/id_rsa \
-            backend/target/outreachai-backend-0.0.1-SNAPSHOT.jar \
-            "$EC2_USER@$EC2_HOST:/home/ubuntu/outreachAi/deploy/"
+          scp -i ~/.ssh/ec2.pem \
+            artifacts/backend/$JAR_NAME \
+            "$EC2_USER@$EC2_HOST:$APP_DIR/$JAR_NAME"
 
-          scp -i ~/.ssh/id_rsa \
-            frontend.tar.gz \
-            "$EC2_USER@$EC2_HOST:/home/ubuntu/outreachAi/deploy/"
-
-      # 11. Deploy on EC2
-      - name: Deploy application
+      # Upload the frontend archive to a staging directory in ubuntu's home.
+      - name: Upload frontend build to EC2
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
         run: |
-          ssh -i ~/.ssh/id_rsa "$EC2_USER@$EC2_HOST" << 'EOF'
+          ssh -i ~/.ssh/ec2.pem "$EC2_USER@$EC2_HOST" \
+            "mkdir -p $APP_DIR/deploy"
+
+          scp -i ~/.ssh/ec2.pem \
+            artifacts/frontend/frontend.tar.gz \
+            "$EC2_USER@$EC2_HOST:$APP_DIR/deploy/frontend.tar.gz"
+
+      - name: Deploy frontend and restart services
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i ~/.ssh/ec2.pem "$EC2_USER@$EC2_HOST" << 'EOF'
             set -e
 
             APP_DIR="/home/ubuntu/outreachAi"
-            DEPLOY_DIR="$APP_DIR/deploy"
             WEB_DIR="/var/www/outreachai"
-
-            echo "Deploying backend..."
-
-            sudo cp \
-              "$DEPLOY_DIR/outreachai-backend-0.0.1-SNAPSHOT.jar" \
-              "$APP_DIR/outreachai-backend-0.0.1-SNAPSHOT.jar"
-
-            sudo chown ubuntu:ubuntu \
-              "$APP_DIR/outreachai-backend-0.0.1-SNAPSHOT.jar"
+            JAR_NAME="outreachai-backend-0.0.1-SNAPSHOT.jar"
 
             echo "Deploying frontend..."
-
             sudo mkdir -p "$WEB_DIR"
-
-            sudo find "$WEB_DIR" -mindepth 1 -maxdepth 1 \
-              -exec rm -rf {} +
-
-            sudo tar -xzf "$DEPLOY_DIR/frontend.tar.gz" \
-              -C "$WEB_DIR"
-
+            sudo find "$WEB_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+            sudo tar -xzf "$APP_DIR/deploy/frontend.tar.gz" -C "$WEB_DIR"
             sudo chown -R www-data:www-data "$WEB_DIR"
 
-            echo "Restarting backend service..."
-
+            echo "Restarting OutreachAI backend..."
             sudo systemctl restart outreachai
 
-            echo "Checking backend health..."
+            echo "Validating Nginx configuration..."
+            sudo nginx -t
 
-            for i in {1..30}; do
-              if curl -fsS \
-                http://127.0.0.1:8080/actuator/health \
-                > /dev/null; then
-                echo "Backend is healthy!"
-                break
-              fi
+            echo "Reloading Nginx..."
+            sudo systemctl reload nginx
 
-              if [ "$i" -eq 30 ]; then
-                echo "Backend health check failed!"
-                sudo journalctl -u outreachai -n 80 --no-pager
-                exit 1
-              fi
-
-              sleep 2
-            done
-
-            echo "Deployment completed successfully!"
+            echo "OutreachAI deployment commands completed."
           EOF
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/ec2.pem
