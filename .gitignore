@@ -16,3 +16,5 @@ frontend/dist/
 .vscode/
 *.iml
 .DS_Store
+frontend.zip
+*.png

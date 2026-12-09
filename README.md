@@ -21,7 +21,8 @@ The application is built around a transparent workflow:
 | Founder detail | View founder role, startup description, location, stage, website, LinkedIn profile and source links. |
 | Email drafts | Generate a concise template-based draft from confirmed user facts and sourced founder/company facts. Edit and save the subject and body. |
 | Test email | Optionally send the saved draft to the signed-in user's own email address through Brevo SMTP. |
-| Outreach tracker | Record and view statuses such as Draft, Test Sent, Contacted, Replied and Archived. |
+| Outreach tracker | Record and view statuses such as Draft, Test Sent, Contacted, Replied and Archived on a drag-and-drop board with contact and reply-rate stats. |
+| Interface | Responsive React UI: account menu, profile-strength meter, founder slide-over with keyboard navigation, email edit/preview tabs with autosave, toasts, skeleton loaders and accessible focus states. |
 | Provenance | Preserve startup and founder source URLs and access dates; founder email status remains UNKNOWN unless it has a documented verification process. |
 
 ## Technology
@@ -34,6 +35,7 @@ The application is built around a transparent workflow:
 - **Schema management:** Flyway database migrations
 - **Resume processing:** Apache PDFBox
 - **Email:** Spring Mail using optional Brevo SMTP
+- **Logging:** SLF4J with Logback (Spring Boot default), one access-log line per API call
 - **Testing:** Maven, Spring Boot tests and Testcontainers PostgreSQL
 
 ## Project structure
@@ -50,6 +52,7 @@ OutreachAI/
 |-- backend/
 |   `-- src/
 |       |-- main/java/com/outreachai/
+|       |   |-- config/      # security, CORS, request logging
 |       |   |-- controller/
 |       |   |-- service/
 |       |   |-- dto/
@@ -108,6 +111,7 @@ Optional backend settings:
 | Variable | Purpose |
 | --- | --- |
 | `CORS_ORIGIN` | Deployed frontend origin; defaults to `http://localhost:5173` |
+| `LOG_LEVEL` | `INFO` (default) or `DEBUG` for `com.outreachai` logs |
 | `MAIL_HOST` | SMTP host |
 | `MAIL_PORT` | SMTP port, usually `587` |
 | `MAIL_USERNAME` | SMTP account login |
@@ -172,6 +176,14 @@ All application endpoints are prefixed with `/api`.
 
 Protected resources enforce ownership; a user cannot access another user's profile, resume suggestions or drafts.
 
+## Logging
+
+The backend logs with SLF4J. Every `/api` call produces one line (`POST /api/drafts -> 201 (12 ms)`), and services log meaningful events such as registrations, resume processing, draft creation and outreach status changes, always with IDs and sizes rather than content.
+
+Never logged: passwords, JWTs, email addresses (login failures are masked as `a***@example.com`), CV file names or text, draft subjects or bodies, query strings, request headers or SMTP credentials. `LoggingPrivacyTest` runs a full journey at `DEBUG` level and fails if any of those appear in the logs.
+
+Set `LOG_LEVEL=DEBUG` for ranking timings and the reason a token was rejected.
+
 ## Matching methodology
 
 Founder ranking uses five transparent components:
@@ -216,30 +228,41 @@ npm run build
 
 ## Production deployment
 
-### PostgreSQL
+The current deployment uses GitHub Actions to build the app and deploy it to an Ubuntu AWS EC2 instance. Nginx serves the frontend and reverse-proxies API requests to the Spring Boot backend. The backend connects to the configured Neon PostgreSQL database.
 
-Create a PostgreSQL database and configure `DB_URL`, `DB_USER` and `DB_PASSWORD` on the backend host. A free-tier provider such as Neon is suitable for demos.
+### Deployment flow
 
-### Backend
+1. Push code to the `master` branch.
+2. GitHub Actions builds the React frontend with Vite and the Spring Boot backend with Java 21, then prepares the deployment files.
+3. The workflow transfers the frontend production build and backend JAR to the EC2 server over SSH.
+4. It updates `/var/www/outreachai`, replaces the deployed backend JAR and restarts the `outreachai` systemd service.
+5. Nginx serves the updated frontend and routes `/api` requests to the backend. The service is available at the configured public domain.
 
-Deploy `backend` to a Java-capable host such as Render. Configure all required environment variables and set:
+![GitHub Actions build and EC2 deployment flow](docs/Screenshot%202026-12-09%20102137.png)
 
-- `CORS_ORIGIN` to the exact deployed frontend origin
-- `JWT_SECRET` to a strong, persistent secret
-- optional Brevo mail variables for test-send support
-- HTTPS for public deployments
+### How a request reaches the application
 
-The backend health endpoint is `/actuator/health`.
+The browser loads the React app from the public domain. The production frontend uses a relative API base URL (`VITE_API_URL` is unset/empty), so an API request such as `POST /api/auth/login` goes to the same host. Nginx receives the request on port 80 and reverse-proxies `/api` traffic to Spring Boot on `localhost:8080`. Spring Boot handles the API request and reads or writes data in Neon PostgreSQL.
 
-### Frontend
+![Production API request path through Nginx to Spring Boot and Neon](docs/Screenshot%202026-12-09%20102235.png)
 
-Deploy `frontend` to Vercel, Netlify or another static host. Set:
+### Server components and HTTPS
 
-```text
-VITE_API_URL=https://your-backend-host.example
-```
+- **Domain and HTTPS:** DNS is configured through GoDaddy; the deployment diagram shows a Let's Encrypt certificate for HTTPS.
+- **AWS EC2 (Ubuntu):** Hosts Nginx, the built frontend under `/var/www/outreachai`, and the Spring Boot JAR managed by the `outreachai` systemd service.
+- **Nginx:** Serves frontend files and acts as the reverse proxy for backend API requests.
+- **Spring Boot:** Runs on the EC2 instance at `localhost:8080`; it is not exposed as the browser's API host.
+- **Neon PostgreSQL:** Hosted database used by the backend.
 
-Build the frontend with `npm run build`. Redeploy after changing `VITE_API_URL` because Vite embeds the value at build time.
+![Production hosting components](docs/Screenshot%202026-12-09%20102401.png)
+
+The screenshots describe the deployment design and workflow. Actual workflow configuration, server addresses, DNS records and TLS status depend on the current deployment setup. Do not commit SSH private keys or production secrets; provide them to GitHub Actions and the server through secret/environment-variable configuration.
+
+### Backend configuration
+
+Configure `DB_URL`, `DB_USER`, `DB_PASSWORD` and a strong `JWT_SECRET` on the EC2 backend service. Configure optional Brevo mail variables only if test-email functionality is needed. Keep secrets out of the repository. The backend health endpoint is `/actuator/health`.
+
+The frontend is built with `npm run build`; its production API base is relative so Nginx can route `/api` requests on the same domain. For a separately hosted frontend/backend, set `VITE_API_URL` to the backend origin and configure the backend's `CORS_ORIGIN`.
 
 ## Known limitations
 

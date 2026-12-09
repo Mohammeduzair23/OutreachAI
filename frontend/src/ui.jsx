@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { cx } from "./lib.js";
+import { cx, hue, matchLabel } from "./lib.js";
 
 export function Link({ to, className, children, ...rest }) {
   return <a href={"#" + to} className={className} {...rest}>{children}</a>;
@@ -150,5 +150,71 @@ export function ToastProvider({ children }) {
         ))}
       </div>
     </ToastContext.Provider>
+  );
+}
+
+// ---- avatars, badges, stats ----
+export function Avatar({ name, size = 44, rounded = "rounded-full", className }) {
+  const h = hue(name);
+  const initials = name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+  return (
+    <span aria-hidden="true" className={cx("grid shrink-0 place-items-center font-semibold text-white", rounded, className)}
+      style={{ width: size, height: size, fontSize: size * 0.36, background: `linear-gradient(135deg, hsl(${h} 65% 52%), hsl(${(h + 45) % 360} 65% 42%))` }}>
+      {initials}
+    </span>
+  );
+}
+
+/** Founder avatar with a small startup badge, so people are recognised by company at a glance. */
+export function AvatarPair({ founder, startup, size = 44 }) {
+  return (
+    <span className="relative shrink-0" style={{ width: size, height: size }}>
+      <Avatar name={founder} size={size} />
+      <Avatar name={startup} size={Math.round(size * 0.46)} rounded="rounded-md" className="absolute -bottom-1 -right-1 ring-2 ring-white" />
+    </span>
+  );
+}
+
+export function MatchBadge({ score }) {
+  const [label, tone] = matchLabel(score);
+  return <Chip tone={tone}>{label}</Chip>;
+}
+
+export function StatCard({ label, value, hint, sub, children }) {
+  return (
+    <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+      <div className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</div>
+      <div className="mt-1 flex items-baseline gap-2">
+        <span className="text-2xl font-bold tracking-tight text-slate-900">{value}</span>
+        {hint && <span className="truncate text-sm text-slate-500">{hint}</span>}
+      </div>
+      {sub && <div className="mt-2 text-xs text-slate-400">{sub}</div>}
+      {children}
+    </div>
+  );
+}
+
+export function Tabs({ tabs, value, onChange }) {
+  return (
+    <div role="tablist" className="inline-flex rounded-lg bg-slate-100 p-1 text-sm font-medium">
+      {tabs.map(([key, label]) => (
+        <button key={key} role="tab" aria-selected={value === key} onClick={() => onChange(key)}
+          className={cx("rounded-md px-3 py-1 transition", value === key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Horizontal progress bar that animates from 0 on mount. */
+export function Meter({ value, className }) {
+  const [w, setW] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setW(value), 60); return () => clearTimeout(t); }, [value]);
+  const color = value >= 80 ? "bg-emerald-500" : value >= 50 ? "bg-indigo-500" : "bg-amber-500";
+  return (
+    <div className={cx("h-2 overflow-hidden rounded-full bg-slate-100", className)} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cx("h-full rounded-full transition-[width] duration-700 ease-out", color)} style={{ width: `${w}%` }} />
+    </div>
   );
 }

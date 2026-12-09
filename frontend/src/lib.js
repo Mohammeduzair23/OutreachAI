@@ -34,3 +34,43 @@ export const WEIGHTS = [
   { key: "experience", label: "Experience", weight: 15 },
   { key: "location", label: "Location", weight: 10 },
 ];
+
+/** Closes menus when the user clicks elsewhere. */
+export function useOutsideClick(ref, handler) {
+  useEffect(() => {
+    const on = (e) => ref.current && !ref.current.contains(e.target) && handler();
+    document.addEventListener("mousedown", on);
+    return () => document.removeEventListener("mousedown", on);
+  }, [ref, handler]);
+}
+
+/** Stable colour per name, so the same person/startup always gets the same avatar. */
+export function hue(str = "") {
+  let h = 0;
+  for (const c of str) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+}
+
+/** Human label + tone for a 0-100 match score. */
+export function matchLabel(score) {
+  if (score >= 60) return ["Strong match", "emerald"];
+  if (score >= 30) return ["Good match", "indigo"];
+  if (score > 0) return ["Partial match", "amber"];
+  return ["No overlap yet", "slate"];
+}
+
+/**
+ * Profile strength = the share of the matching score your profile can actually use.
+ * Uses the same weights as the algorithm, so "100%" means every scoring section has data.
+ */
+export function profileStrength(p) {
+  const has = {
+    skills: p.skills.length > 0,
+    industry: p.interests.length > 0,
+    education: p.education.some((e) => e.field || e.qualification || e.institution),
+    experience: p.experience.some((e) => e.role || e.company),
+    location: p.preferredLocations.length > 0,
+  };
+  const sections = WEIGHTS.map((w) => ({ ...w, done: has[w.key] }));
+  return { pct: sections.filter((s) => s.done).reduce((n, s) => n + s.weight, 0), sections };
+}

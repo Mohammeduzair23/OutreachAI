@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { cx, navigate } from "../lib.js";
-import { Button, Card, Chip, Skeleton, Spinner, useToast } from "../ui.jsx";
+import { cx, navigate, profileStrength } from "../lib.js";
+import { Button, Card, Chip, Meter, Skeleton, Spinner, useToast } from "../ui.jsx";
 
 const EMPTY = { education: [], skills: [], experience: [], interests: [], preferredLocations: [] };
 const STEPS = ["Your CV", "Your background", "Confirm"];
@@ -111,6 +111,7 @@ function Upload({ onResult }) {
 
 /** Live "what we'll use" panel: updates as the user types, like Mapped's "What Mapped read". */
 function FactsPanel({ profile }) {
+  const strength = profileStrength(profile);
   const sections = [
     ["Skills", profile.skills], ["Interests", profile.interests], ["Preferred locations", profile.preferredLocations],
   ];
@@ -118,23 +119,40 @@ function FactsPanel({ profile }) {
   const exp = profile.experience.filter((e) => e.role || e.company);
   return (
     <Card className="lg:sticky lg:top-20">
-      <h3 className="mb-1 font-semibold">What we'll use</h3>
-      <p className="mb-4 text-xs text-slate-500">Emails and matches use only what appears here.</p>
-      <div className="space-y-4 text-sm">
-        <div>
-          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">Education</div>
-          {edu.length ? edu.map((e, i) => <div key={i} className="anim-up">{[e.qualification, e.field].filter(Boolean).join(" in ")}{e.institution ? ` · ${e.institution}` : ""}</div>) : <span className="text-slate-400">Nothing yet</span>}
+      <div className="mb-4">
+        <div className="mb-1.5 flex items-baseline justify-between">
+          <h3 className="font-semibold">Profile strength</h3>
+          <span className="text-lg font-bold tabular-nums text-slate-900">{strength.pct}%</span>
         </div>
-        <div>
-          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">Experience</div>
-          {exp.length ? exp.map((e, i) => <div key={i} className="anim-up">{[e.role, e.company].filter(Boolean).join(" at ")}</div>) : <span className="text-slate-400">Nothing yet</span>}
-        </div>
-        {sections.map(([t, vals]) => (
-          <div key={t}>
-            <div className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">{t}</div>
-            {vals.length ? <div className="flex flex-wrap gap-1.5">{vals.map((v) => <Chip key={v} tone="indigo">{v}</Chip>)}</div> : <span className="text-slate-400">Nothing yet</span>}
+        <Meter value={strength.pct} />
+        <ul className="mt-3 space-y-1 text-xs">
+          {strength.sections.map((s) => (
+            <li key={s.key} className={cx("flex items-center justify-between", s.done ? "text-slate-700" : "text-slate-400")}>
+              <span className="flex items-center gap-1.5"><span aria-hidden="true">{s.done ? "✓" : "○"}</span>{s.label}</span>
+              <span>{s.weight}% of the score</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="border-t border-slate-100 pt-4">
+        <h3 className="mb-1 font-semibold">What we'll use</h3>
+        <p className="mb-4 text-xs text-slate-500">Emails and matches use only what appears here.</p>
+        <div className="space-y-4 text-sm">
+          <div>
+            <div className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">Education</div>
+            {edu.length ? edu.map((e, i) => <div key={i} className="anim-up">{[e.qualification, e.field].filter(Boolean).join(" in ")}{e.institution ? ` · ${e.institution}` : ""}</div>) : <span className="text-slate-400">Nothing yet</span>}
           </div>
-        ))}
+          <div>
+            <div className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">Experience</div>
+            {exp.length ? exp.map((e, i) => <div key={i} className="anim-up">{[e.role, e.company].filter(Boolean).join(" at ")}</div>) : <span className="text-slate-400">Nothing yet</span>}
+          </div>
+          {sections.map(([t, vals]) => (
+            <div key={t}>
+              <div className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">{t}</div>
+              {vals.length ? <div className="flex flex-wrap gap-1.5">{vals.map((v) => <Chip key={v} tone="indigo">{v}</Chip>)}</div> : <span className="text-slate-400">Nothing yet</span>}
+            </div>
+          ))}
+        </div>
       </div>
     </Card>
   );
