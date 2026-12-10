@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { cx, hue, matchLabel } from "./lib.js";
+import { cx } from "./lib.js";
 
 export function Link({ to, className, children, ...rest }) {
   return <a href={"#" + to} className={className} {...rest}>{children}</a>;
@@ -15,9 +15,9 @@ export function Spinner({ className = "h-5 w-5" }) {
 }
 
 const BUTTONS = {
-  primary: "bg-indigo-600 text-white hover:bg-indigo-500 shadow-sm",
-  secondary: "bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50",
-  ghost: "text-slate-600 hover:bg-slate-100",
+  primary: "bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm",
+  secondary: "bg-white text-zinc-700 ring-1 ring-zinc-300 hover:bg-zinc-50",
+  ghost: "text-zinc-600 hover:bg-zinc-100",
 };
 
 export function Button({ variant = "primary", loading = false, disabled, className, children, ...rest }) {
@@ -36,8 +36,8 @@ export function Button({ variant = "primary", loading = false, disabled, classNa
 }
 
 const TONES = {
-  slate: "bg-slate-100 text-slate-700",
-  indigo: "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-100",
+  slate: "bg-zinc-100 text-zinc-700",
+  indigo: "bg-blue-50 text-blue-700 ring-1 ring-blue-100",
   emerald: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100",
   amber: "bg-amber-50 text-amber-700 ring-1 ring-amber-100",
 };
@@ -57,26 +57,35 @@ export function Chip({ children, tone = "slate", onRemove, onClick, title, class
   );
 }
 
+/** Match score pill: green >= 80, amber 50-79, neutral below (see design spec). */
+export function MatchPill({ score, className }) {
+  const tone = score >= 80 ? "bg-[#DCFCE7] text-[#15803D]" : score >= 50 ? "bg-[#FEF3C7] text-[#B45309]" : "bg-zinc-100 text-zinc-600";
+  return (
+    <span className={cx("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold tabular", tone, className)}
+      aria-label={`Match score ${score} percent`}>{score}% match</span>
+  );
+}
+
 export function Card({ className, children }) {
-  return <div className={cx("rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200", className)}>{children}</div>;
+  return <div className={cx("rounded-xl bg-white p-5 shadow-sm ring-1 ring-zinc-200", className)}>{children}</div>;
 }
 
 export function Skeleton({ className }) {
-  return <div className={cx("animate-pulse rounded-lg bg-slate-200/70", className)} />;
+  return <div className={cx("animate-pulse rounded-lg bg-zinc-200/70", className)} />;
 }
 
 export function ScoreRing({ score, size = 48 }) {
   const r = 18, c = 2 * Math.PI * r;
   const [p, setP] = useState(0);
   useEffect(() => { const t = setTimeout(() => setP(score), 60); return () => clearTimeout(t); }, [score]);
-  const color = score >= 60 ? "text-emerald-500" : score >= 30 ? "text-indigo-500" : score > 0 ? "text-amber-500" : "text-slate-300";
+  const color = score >= 60 ? "text-emerald-500" : score >= 30 ? "text-blue-500" : score > 0 ? "text-amber-500" : "text-zinc-300";
   return (
     <svg width={size} height={size} viewBox="0 0 44 44" role="img" aria-label={`Match score ${score} out of 100`}>
-      <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeWidth="4" className="text-slate-200" />
+      <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeWidth="4" className="text-zinc-200" />
       <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"
         className={color} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)} transform="rotate(-90 22 22)"
         style={{ transition: "stroke-dashoffset .8s ease" }} />
-      <text x="22" y="26.5" textAnchor="middle" fontSize="13" fontWeight="600" className="fill-slate-700">{score}</text>
+      <text x="22" y="26.5" textAnchor="middle" fontSize="13" fontWeight="600" className="fill-zinc-700">{score}</text>
     </svg>
   );
 }
@@ -86,12 +95,12 @@ export function Bar({ label, value, weight, delay = 0 }) {
   useEffect(() => { const t = setTimeout(() => setW(value), 60 + delay); return () => clearTimeout(t); }, [value, delay]);
   return (
     <div>
-      <div className="mb-1 flex justify-between text-xs text-slate-500">
-        <span>{label} <span className="text-slate-400">· weight {weight}%</span></span>
-        <span className="font-medium text-slate-700">{value}</span>
+      <div className="mb-1 flex justify-between text-xs text-zinc-500">
+        <span>{label} <span className="text-zinc-400">· weight {weight}%</span></span>
+        <span className="font-medium text-zinc-700">{value}</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-        <div className="h-full rounded-full bg-indigo-500 transition-[width] duration-700 ease-out" style={{ width: `${w}%` }} />
+      <div className="h-2 overflow-hidden rounded-full bg-zinc-100">
+        <div className="h-full rounded-full bg-blue-500 transition-[width] duration-700 ease-out" style={{ width: `${w}%` }} />
       </div>
     </div>
   );
@@ -113,12 +122,12 @@ export function Modal({ title, onClose, children }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-zinc-900/40 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
         className="anim-up w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
         <div className="mb-4 flex items-start justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded px-2 text-xl leading-none text-slate-400 hover:text-slate-600">×</button>
+          <button onClick={onClose} aria-label="Close" className="rounded px-2 text-xl leading-none text-zinc-400 hover:text-zinc-600">×</button>
         </div>
         {children}
       </div>
@@ -138,7 +147,7 @@ export function ToastProvider({ children }) {
     setTimeout(() => setItems((l) => l.filter((t) => t.id !== id)), 4500);
   }, []);
   const api = { success: (m) => push("success", m), error: (m) => push("error", m), info: (m) => push("info", m) };
-  const tone = { success: "bg-emerald-600", error: "bg-rose-600", info: "bg-slate-800" };
+  const tone = { success: "bg-emerald-600", error: "bg-rose-600", info: "bg-zinc-800" };
   return (
     <ToastContext.Provider value={api}>
       {children}
@@ -150,71 +159,5 @@ export function ToastProvider({ children }) {
         ))}
       </div>
     </ToastContext.Provider>
-  );
-}
-
-// ---- avatars, badges, stats ----
-export function Avatar({ name, size = 44, rounded = "rounded-full", className }) {
-  const h = hue(name);
-  const initials = name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
-  return (
-    <span aria-hidden="true" className={cx("grid shrink-0 place-items-center font-semibold text-white", rounded, className)}
-      style={{ width: size, height: size, fontSize: size * 0.36, background: `linear-gradient(135deg, hsl(${h} 65% 52%), hsl(${(h + 45) % 360} 65% 42%))` }}>
-      {initials}
-    </span>
-  );
-}
-
-/** Founder avatar with a small startup badge, so people are recognised by company at a glance. */
-export function AvatarPair({ founder, startup, size = 44 }) {
-  return (
-    <span className="relative shrink-0" style={{ width: size, height: size }}>
-      <Avatar name={founder} size={size} />
-      <Avatar name={startup} size={Math.round(size * 0.46)} rounded="rounded-md" className="absolute -bottom-1 -right-1 ring-2 ring-white" />
-    </span>
-  );
-}
-
-export function MatchBadge({ score }) {
-  const [label, tone] = matchLabel(score);
-  return <Chip tone={tone}>{label}</Chip>;
-}
-
-export function StatCard({ label, value, hint, sub, children }) {
-  return (
-    <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</div>
-      <div className="mt-1 flex items-baseline gap-2">
-        <span className="text-2xl font-bold tracking-tight text-slate-900">{value}</span>
-        {hint && <span className="truncate text-sm text-slate-500">{hint}</span>}
-      </div>
-      {sub && <div className="mt-2 text-xs text-slate-400">{sub}</div>}
-      {children}
-    </div>
-  );
-}
-
-export function Tabs({ tabs, value, onChange }) {
-  return (
-    <div role="tablist" className="inline-flex rounded-lg bg-slate-100 p-1 text-sm font-medium">
-      {tabs.map(([key, label]) => (
-        <button key={key} role="tab" aria-selected={value === key} onClick={() => onChange(key)}
-          className={cx("rounded-md px-3 py-1 transition", value === key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Horizontal progress bar that animates from 0 on mount. */
-export function Meter({ value, className }) {
-  const [w, setW] = useState(0);
-  useEffect(() => { const t = setTimeout(() => setW(value), 60); return () => clearTimeout(t); }, [value]);
-  const color = value >= 80 ? "bg-emerald-500" : value >= 50 ? "bg-indigo-500" : "bg-amber-500";
-  return (
-    <div className={cx("h-2 overflow-hidden rounded-full bg-slate-100", className)} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
-      <div className={cx("h-full rounded-full transition-[width] duration-700 ease-out", color)} style={{ width: `${w}%` }} />
-    </div>
   );
 }

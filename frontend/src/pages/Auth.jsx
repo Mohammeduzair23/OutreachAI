@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { api, setSession } from "../api.js";
 import { cx, navigate } from "../lib.js";
-import { Button, Card } from "../ui.jsx";
+import { Button, Card, Link } from "../ui.jsx";
 
 const PITCH = [
   ["Tell us your background", "Upload a CV or answer a few questions. You confirm every fact we use."],
@@ -15,7 +15,7 @@ const COPY = {
 };
 
 const STRENGTH = [
-  ["Too short", "bg-slate-200", "text-slate-400"],
+  ["Too short", "bg-zinc-200", "text-zinc-400"],
   ["Weak", "bg-rose-500", "text-rose-600"],
   ["Fair", "bg-amber-500", "text-amber-600"],
   ["Good", "bg-lime-500", "text-lime-600"],
@@ -48,15 +48,14 @@ const EyeIcon = ({ off }) => (
 function Field({ label, error, children }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>
+      <span className="mb-1 block text-xs font-medium text-zinc-600">{label}</span>
       {children}
       {error && <span role="alert" className="anim-up mt-1 block text-xs text-rose-600">{error}</span>}
     </label>
   );
 }
 
-export default function Auth() {
-  const [mode, setMode] = useState("login");
+export default function Auth({ mode = "login" }) {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [touched, setTouched] = useState({});
   const [showPw, setShowPw] = useState(false);
@@ -77,7 +76,7 @@ export default function Auth() {
     { duration: 380, easing: "ease-in-out" });
 
   function switchMode(m) {
-    setMode(m);
+    navigate("/" + m);
     setError("");
     setTouched({});
   }
@@ -94,10 +93,7 @@ export default function Auth() {
     try {
       const body = mode === "login" ? { email: form.email, password: form.password } : form;
       const res = await api(`/api/auth/${mode}`, { method: "POST", body });
-      setSession({ token: res.token, user: { id: res.id, name: res.name, email: res.email } });
-      const p = await api("/api/profile");
-      const empty = !p.skills.length && !p.education.length && !p.experience.length && !p.interests.length;
-      navigate(empty ? "/onboarding" : "/discover");
+      setSession({ token: res.token, user: { id: res.id, name: res.name, email: res.email } });   // App then routes: empty profile -> setup, else Discover
     } catch (err) {
       setError(err.fields ? Object.values(err.fields).join(" · ") : err.message);
       shake();
@@ -108,20 +104,20 @@ export default function Auth() {
 
   const input = (k, extra) => cx(
     "w-full rounded-lg border-0 px-3 py-2 text-sm outline-none ring-1 transition focus:ring-2",
-    shown(k) ? "ring-rose-400 focus:ring-rose-500" : "ring-slate-300 focus:ring-indigo-500", extra);
+    shown(k) ? "ring-rose-400 focus:ring-rose-500" : "ring-zinc-300 focus:ring-zinc-900", extra);
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-indigo-600 to-violet-700 p-12 text-white lg:flex lg:flex-col lg:justify-center">
+      <div className="relative hidden overflow-hidden bg-gradient-to-br from-zinc-900 to-zinc-800 p-12 text-white lg:flex lg:flex-col lg:justify-center">
         <div className="anim-float pointer-events-none absolute -left-16 -top-16 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
-        <div className="anim-float pointer-events-none absolute -bottom-20 right-0 h-80 w-80 rounded-full bg-fuchsia-400/20 blur-3xl" style={{ animationDelay: "-4s" }} />
+        <div className="anim-float pointer-events-none absolute -bottom-20 right-0 h-80 w-80 rounded-full bg-blue-500/20 blur-3xl" style={{ animationDelay: "-4s" }} />
         <div className="relative">
-          <div className="mb-10 flex items-center gap-2 text-2xl font-bold"><span className="grid h-9 w-9 place-items-center rounded-xl bg-white/20">✦</span>OutreachAI</div>
+          <Link to="/" className="mb-10 flex items-center gap-2 text-2xl font-bold"><span className="grid h-9 w-9 place-items-center rounded-xl bg-white/20">✦</span>OutreachAI</Link>
           <h1 className="mb-8 max-w-md text-4xl font-bold leading-tight">Cold-email founders at Indian startups, without the guesswork.</h1>
           <ol className="max-w-md space-y-3">
             {PITCH.map(([t, d], i) => (
               <li key={t} className="anim-up flex gap-4 rounded-xl p-3 transition hover:translate-x-1 hover:bg-white/10" style={{ animationDelay: `${i * 120}ms` }}>
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/20 text-sm font-semibold">{i + 1}</span>
-                <div><div className="font-semibold">{t}</div><div className="text-sm text-indigo-100">{d}</div></div>
+                <div><div className="font-semibold">{t}</div><div className="text-sm text-zinc-400">{d}</div></div>
               </li>
             ))}
           </ol>
@@ -130,19 +126,19 @@ export default function Auth() {
       <div className="flex items-center justify-center p-6">
         <div ref={cardRef} className="w-full max-w-sm">
           <Card className="anim-up">
-            <div className="relative mb-5 grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-sm font-medium">
+            <div className="relative mb-5 grid grid-cols-2 rounded-lg bg-zinc-100 p-1 text-sm font-medium">
               <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md bg-white shadow-sm transition-transform duration-300"
                 style={{ transform: mode === "register" ? "translateX(100%)" : "none" }} />
               {["login", "register"].map((m) => (
                 <button key={m} type="button" onClick={() => switchMode(m)}
-                  className={cx("relative rounded-md py-1.5 transition-colors", mode === m ? "text-slate-900" : "text-slate-500 hover:text-slate-700")}>
+                  className={cx("relative rounded-md py-1.5 transition-colors", mode === m ? "text-zinc-900" : "text-zinc-500 hover:text-zinc-700")}>
                   {m === "login" ? "Sign in" : "Create account"}
                 </button>
               ))}
             </div>
             <div key={mode} className="anim-up mb-4">
-              <h2 className="text-xl font-semibold text-slate-900">{copy.title}</h2>
-              <p className="text-sm text-slate-500">{copy.sub}</p>
+              <h2 className="text-xl font-semibold text-zinc-900">{copy.title}</h2>
+              <p className="text-sm text-zinc-500">{copy.sub}</p>
             </div>
             <form onSubmit={submit} noValidate className="space-y-3">
               {mode === "register" && (
@@ -162,7 +158,7 @@ export default function Auth() {
                     value={form.password} onChange={set("password")} onBlur={touch("password")} maxLength={72}
                     autoComplete={mode === "login" ? "current-password" : "new-password"} />
                   <button type="button" onClick={() => setShowPw(!showPw)} aria-label={showPw ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 grid w-10 place-items-center text-slate-400 transition hover:text-slate-700">
+                    className="absolute inset-y-0 right-0 grid w-10 place-items-center text-zinc-400 transition hover:text-zinc-700">
                     <EyeIcon off={showPw} />
                   </button>
                 </div>
@@ -171,7 +167,7 @@ export default function Auth() {
                 <div className="anim-up" aria-live="polite">
                   <div className="flex gap-1">
                     {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className={cx("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= score ? STRENGTH[score][1] : "bg-slate-200")} />
+                      <div key={i} className={cx("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= score ? STRENGTH[score][1] : "bg-zinc-200")} />
                     ))}
                   </div>
                   <p className={cx("mt-1 text-xs font-medium", STRENGTH[score][2])}>{STRENGTH[score][0]}</p>
@@ -180,10 +176,10 @@ export default function Auth() {
               {error && <p role="alert" className="anim-up rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
               <Button type="submit" loading={loading} className="w-full">{loading ? "Please wait…" : copy.cta}</Button>
             </form>
-            <p className="mt-4 text-center text-sm text-slate-500">
+            <p className="mt-4 text-center text-sm text-zinc-500">
               {mode === "login" ? "New here? " : "Already have an account? "}
               <button type="button" onClick={() => switchMode(mode === "login" ? "register" : "login")}
-                className="font-medium text-indigo-600 hover:underline">
+                className="font-medium text-zinc-900 hover:underline">
                 {mode === "login" ? "Create an account" : "Sign in"}
               </button>
             </p>

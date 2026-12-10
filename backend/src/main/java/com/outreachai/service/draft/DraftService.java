@@ -17,6 +17,8 @@ import com.outreachai.service.matching.FounderCandidate;
 import com.outreachai.service.matching.MatchScorer;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class DraftService {
+    private static final Logger log = LoggerFactory.getLogger(DraftService.class);
     private final GeneratedEmailRepository emails;
     private final OutreachEventRepository events;
     private final UserRepository users;
@@ -57,6 +60,7 @@ public class DraftService {
 
         GeneratedEmail draft = emails.save(new GeneratedEmail(userId, founderId, mail.subject(), mail.body(), "TEMPLATE"));
         events.save(new OutreachEvent(userId, founderId, draft.getId(), "DRAFTED", null));
+        log.info("Draft created: id={}, user={}, founder={}", draft.getId(), userId, founderId);
         return toResponse(draft, c);
     }
 
@@ -103,6 +107,7 @@ public class DraftService {
                 + "). It was NOT sent to them.\n\n---\n\n";
         testEmail.send(user.getEmail(), "[TEST] " + draft.getSubject(), banner + draft.getBody());
 
+        log.info("Test email sent to account owner: draft={}, user={}", draftId, userId);
         return tx.execute(status -> {
             GeneratedEmail fresh = owned(userId, draftId);
             fresh.setStatus("TEST_SENT");

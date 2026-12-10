@@ -7,11 +7,13 @@ import com.outreachai.entity.User;
 import com.outreachai.exception.ApiException;
 import com.outreachai.repository.UserRepository;
 import com.outreachai.security.JwtService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 public class AuthService {
     private final UserRepository users;
     private final PasswordEncoder encoder;
@@ -30,6 +32,7 @@ public class AuthService {
             throw ApiException.conflict("Email already registered");
         }
         User user = users.save(new User(r.name().trim(), email, encoder.encode(r.password())));
+        log.info("User registered: id={}", user.getId());
         return toResponse(user);
     }
 
@@ -37,7 +40,11 @@ public class AuthService {
     public AuthResponse login(LoginRequest r) {
         User user = users.findByEmailIgnoreCase(r.email().trim())
                 .filter(u -> encoder.matches(r.password(), u.getPasswordHash()))
-                .orElseThrow(() -> ApiException.unauthorized("Invalid email or password"));
+                .orElseThrow(() -> {
+                    log.warn("Failed login attempt");   // no email logged: it would be personal data
+                    return ApiException.unauthorized("Invalid email or password");
+                });
+        log.info("User logged in: id={}", user.getId());
         return toResponse(user);
     }
 

@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
@@ -20,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class ResumeService {
+    private static final Logger log = LoggerFactory.getLogger(ResumeService.class);
     private static final byte[] PDF_MAGIC = "%PDF-".getBytes(StandardCharsets.US_ASCII);
     private static final int MAX_PAGES = 10;
     private static final int MAX_TEXT_CHARS = 50_000;
@@ -57,7 +60,9 @@ public class ResumeService {
 
         resumes.deleteByUserId(userId);
         Resume saved = resumes.save(new Resume(userId, filename(file), bytes.length, text));
-        return new ResumeResponse(saved.getId(), saved.getOriginalFilename(), text, SkillExtractor.extract(text));
+        var skills = SkillExtractor.extract(text);
+        log.info("CV processed: user={}, {} bytes, {} chars, {} skills suggested", userId, bytes.length, text.length(), skills.size());
+        return new ResumeResponse(saved.getId(), saved.getOriginalFilename(), text, skills);
     }
 
     private static String extractText(byte[] pdf) {
@@ -70,6 +75,7 @@ public class ResumeService {
         } catch (InvalidPasswordException e) {
             throw ApiException.unprocessable("Password-protected PDFs are not supported");
         } catch (IOException e) {
+            log.warn("PDF could not be parsed: {}", e.getMessage());
             throw ApiException.unprocessable("Could not read this PDF. It may be corrupted");
         }
     }

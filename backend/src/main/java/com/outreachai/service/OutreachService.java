@@ -8,6 +8,7 @@ import com.outreachai.exception.ApiException;
 import com.outreachai.repository.GeneratedEmailRepository;
 import com.outreachai.repository.OutreachEventRepository;
 import com.outreachai.service.matching.CandidateRepository;
+import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 public class OutreachService {
     private final OutreachEventRepository events;
     private final GeneratedEmailRepository emails;
@@ -42,6 +44,7 @@ public class OutreachService {
         }
         String notes = r.notes() == null || r.notes().isBlank() ? null : r.notes().trim();
         events.save(new OutreachEvent(userId, r.founderId(), r.generatedEmailId(), r.eventType().name(), notes));
+        log.info("Outreach status recorded: user={}, founder={}, status={}", userId, r.founderId(), r.eventType());
     }
 
     /** One row per founder with the latest status, newest activity first. */

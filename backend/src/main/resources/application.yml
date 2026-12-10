@@ -45,3 +45,7 @@ management:
     web:
       exposure:
         include: health
+
+logging:
+  level:
+    com.outreachai: ${LOG_LEVEL:INFO}   # set LOG_LEVEL=DEBUG on the server when troubleshooting

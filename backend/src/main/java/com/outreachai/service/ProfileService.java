@@ -3,6 +3,7 @@ package com.outreachai.service;
 import com.outreachai.dto.ProfileDto;
 import com.outreachai.entity.UserProfile;
 import com.outreachai.repository.UserProfileRepository;
+import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 public class ProfileService {
     private final UserProfileRepository profiles;
 
@@ -30,6 +32,7 @@ public class ProfileService {
         p.setSkills(clean(dto.skills()));
         p.setInterests(clean(dto.interests()));
         p.setPreferredLocations(clean(dto.preferredLocations()));
+        log.info("Profile updated: user={}", userId);
         return toDto(profiles.save(p));
     }
 
