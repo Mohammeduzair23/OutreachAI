@@ -40,7 +40,7 @@ function Demo() {
   const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}` : a[0]);
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-zinc-200">
+    <div className="glass overflow-hidden rounded-3xl">
       <div className="border-b border-zinc-200 px-5 py-4">
         <div className="mb-2 flex items-center justify-between text-xs">
           <span className="font-medium text-zinc-500">1 · Pick the skills you have</span>
@@ -50,7 +50,7 @@ function Demo() {
           {SKILLS.map((s) => (
             <button key={s} type="button" onClick={() => toggle(s)} aria-pressed={skills.includes(s)}
               className={cx("rounded-full px-3 py-1 text-xs font-medium ring-1 transition active:scale-95",
-                skills.includes(s) ? "bg-zinc-900 text-white ring-zinc-900" : "bg-white text-zinc-600 ring-zinc-300 hover:bg-zinc-50")}>
+                skills.includes(s) ? "bg-zinc-900 text-white ring-zinc-900" : "bg-white/70 text-zinc-600 ring-zinc-300 backdrop-blur hover:bg-white")}>
               {s}
             </button>
           ))}
@@ -61,7 +61,7 @@ function Demo() {
           <div className="px-1 text-xs font-medium text-zinc-500">2 · Ranked founders</div>
           {ranked.map((c) => (
             <button key={c.id} type="button" onClick={() => setPicked(c.id)}
-              className={cx("w-full rounded-xl p-3 text-left ring-1 transition", c.id === active.id ? "bg-zinc-50 ring-zinc-400" : "bg-white ring-zinc-200 hover:ring-zinc-300")}>
+              className={cx("w-full rounded-xl p-3 text-left ring-1 transition", c.id === active.id ? "bg-white/90 ring-zinc-400" : "bg-white/50 ring-zinc-200/80 hover:bg-white/80")}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{c.name}</div>
@@ -116,8 +116,8 @@ const TRUST = [
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-zinc-50">
-      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur">
+    <div className="min-h-screen">
+      <header className="glass-strong sticky top-0 z-30 rounded-none border-x-0 border-t-0">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <Link to="/" className="flex items-center gap-2 text-lg font-bold">
             <span className="grid h-7 w-7 place-items-center rounded-lg bg-zinc-900 text-sm text-white">✦</span>OutreachAI
@@ -129,10 +129,14 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="mx-auto max-w-6xl px-4 pb-10 pt-16 text-center sm:pt-24">
+      <section className="relative mx-auto max-w-6xl px-4 pb-10 pt-16 text-center sm:pt-24">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+          <div className="glass anim-float absolute left-6 top-28 rounded-2xl px-4 py-3 text-left text-sm shadow-lg"><div className="text-xs text-zinc-500">Match score</div><div className="font-semibold tabular text-emerald-700">92% match</div></div>
+          <div className="glass anim-float absolute right-8 top-44 rounded-2xl px-4 py-3 text-left text-sm shadow-lg" style={{ animationDelay: "-5s" }}><div className="text-xs text-zinc-500">Draft</div><div className="font-semibold">Ready to review ✓</div></div>
+        </div>
         <div className="anim-up"><Chip tone="slate">Built for people who want to work at Indian startups</Chip></div>
         <h1 className="anim-up mx-auto mt-5 max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-6xl" style={{ animationDelay: "80ms" }}>
-          Cold-email the right founders, <span className="text-zinc-400">without the guesswork.</span>
+          Cold-email the right founders, <span className="text-shimmer">without the guesswork.</span>
         </h1>
         <p className="anim-up mx-auto mt-5 max-w-xl text-base text-zinc-600 sm:text-lg" style={{ animationDelay: "160ms" }}>
           Tell us what you can do. We rank Indian startup founders by what you have in common, show why, and help you write a short email that is true.
@@ -152,7 +156,7 @@ export default function Home() {
           <h2 className="mb-6 text-center text-2xl font-bold">How it works</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             {STEPS.map(([t, d], i) => (
-              <div key={t} className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-zinc-200 transition hover:-translate-y-0.5 hover:shadow-md">
+              <div key={t} className="glass rounded-2xl p-5 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
                 <span className="grid h-7 w-7 place-items-center rounded-full bg-zinc-100 text-sm font-semibold tabular">{i + 1}</span>
                 <h3 className="mt-3 font-semibold">{t}</h3>
                 <p className="mt-1 text-sm text-zinc-600">{d}</p>
@@ -162,7 +166,7 @@ export default function Home() {
         </Reveal>
       </section>
 
-      <section className="border-y border-zinc-200 bg-white">
+      <section className="glass-strong rounded-none border-x-0">
         <Reveal className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:grid-cols-3">
           {TRUST.map(([t, d]) => (
             <div key={t}><h3 className="font-semibold">{t}</h3><p className="mt-1 text-sm text-zinc-600">{d}</p></div>

@@ -15,8 +15,8 @@ export function Spinner({ className = "h-5 w-5" }) {
 }
 
 const BUTTONS = {
-  primary: "bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm",
-  secondary: "bg-white text-zinc-700 ring-1 ring-zinc-300 hover:bg-zinc-50",
+  primary: "bg-zinc-900 text-white shadow-sm hover:bg-zinc-800 hover:shadow-lg hover:shadow-zinc-900/20",
+  secondary: "bg-white/70 text-zinc-700 ring-1 ring-zinc-300/80 backdrop-blur hover:bg-white",
   ghost: "text-zinc-600 hover:bg-zinc-100",
 };
 
@@ -67,11 +67,11 @@ export function MatchPill({ score, className }) {
 }
 
 export function Card({ className, children }) {
-  return <div className={cx("rounded-xl bg-white p-5 shadow-sm ring-1 ring-zinc-200", className)}>{children}</div>;
+  return <div className={cx("glass rounded-2xl p-5", className)}>{children}</div>;
 }
 
 export function Skeleton({ className }) {
-  return <div className={cx("animate-pulse rounded-lg bg-zinc-200/70", className)} />;
+  return <div className={cx("shimmer rounded-lg", className)} />;
 }
 
 export function ScoreRing({ score, size = 48 }) {
@@ -122,9 +122,9 @@ export function Modal({ title, onClose, children }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-zinc-900/40 p-4" onClick={onClose}>
+    <div className="anim-fade fixed inset-0 z-40 flex items-center justify-center bg-zinc-900/30 p-4 backdrop-blur-md" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
-        className="anim-up w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+        className="anim-pop glass-strong w-full max-w-lg rounded-2xl p-6">
         <div className="mb-4 flex items-start justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="rounded px-2 text-xl leading-none text-zinc-400 hover:text-zinc-600">×</button>
@@ -147,13 +147,13 @@ export function ToastProvider({ children }) {
     setTimeout(() => setItems((l) => l.filter((t) => t.id !== id)), 4500);
   }, []);
   const api = { success: (m) => push("success", m), error: (m) => push("error", m), info: (m) => push("info", m) };
-  const tone = { success: "bg-emerald-600", error: "bg-rose-600", info: "bg-zinc-800" };
+  const tone = { success: "bg-emerald-600/90", error: "bg-rose-600/90", info: "bg-zinc-800/90" };
   return (
     <ToastContext.Provider value={api}>
       {children}
       <div className="pointer-events-none fixed bottom-4 left-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className={cx("anim-in pointer-events-auto rounded-lg px-4 py-3 text-sm text-white shadow-lg", tone[t.type])}>
+          <div key={t.id} className={cx("anim-in pointer-events-auto rounded-xl px-4 py-3 text-sm text-white shadow-lg ring-1 ring-white/20 backdrop-blur-xl", tone[t.type])}>
             {t.message}
           </div>
         ))}

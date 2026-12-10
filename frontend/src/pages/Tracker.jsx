@@ -68,7 +68,7 @@ export default function Tracker() {
         </div>
         <dl className="flex gap-2">
           {stats.map(([k, v]) => (
-            <div key={k} className="rounded-xl bg-white px-4 py-2 text-center shadow-sm ring-1 ring-zinc-200">
+            <div key={k} className="glass rounded-xl px-4 py-2 text-center">
               <dd className="text-lg font-semibold tabular">{v}</dd>
               <dt className="text-xs text-zinc-500">{k}</dt>
             </div>
@@ -80,12 +80,12 @@ export default function Tracker() {
           const cards = rows.filter((r) => r.status === col.key);
           return (
             <section key={col.key} onDragOver={(e) => { e.preventDefault(); setOver(col.key); }} onDragLeave={() => setOver(null)} onDrop={(e) => onDrop(e, col)}
-              className={cx("min-h-[14rem] min-w-[16rem] shrink-0 snap-start rounded-xl p-3 ring-1 transition md:min-w-0", over === col.key ? (col.manual ? "bg-zinc-100 ring-zinc-900" : "bg-zinc-100 ring-zinc-300") : "bg-zinc-100/60 ring-zinc-200")}>
+              className={cx("min-h-[14rem] min-w-[16rem] shrink-0 snap-start rounded-2xl p-3 ring-1 backdrop-blur-md transition md:min-w-0", over === col.key ? (col.manual ? "bg-white/60 ring-zinc-900" : "bg-white/50 ring-zinc-300") : "bg-white/30 ring-white/70")}>
               <h2 className="mb-3 flex items-center justify-between text-sm font-semibold text-zinc-700"><span className="flex items-center gap-2"><span className={cx("h-2 w-2 rounded-full", col.dot)} />{col.label}</span><span className="rounded-full bg-white px-2 py-0.5 text-xs tabular text-zinc-500">{cards.length}</span></h2>
               <div className="space-y-2">
                 {cards.map((r) => (
                   <article key={r.founderId} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", r.founderId)}
-                    className="anim-up cursor-grab rounded-lg bg-white p-3 text-sm shadow-sm ring-1 ring-zinc-200 transition hover:shadow-md hover:ring-zinc-300 active:cursor-grabbing">
+                    className="anim-up cursor-grab rounded-xl bg-white/85 p-3 text-sm shadow-sm ring-1 ring-white/80 backdrop-blur transition hover:-translate-y-0.5 hover:shadow-lg active:cursor-grabbing">
                     <div className="flex items-center gap-2.5">
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-xs font-semibold text-zinc-700">{initials(r.startupName)}</span>
                       <div className="min-w-0">

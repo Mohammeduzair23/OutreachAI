@@ -44,7 +44,7 @@ function UserMenu({ user, side = false, showName = false }) {
         {showName && <span className="min-w-0"><span className="block truncate text-sm font-medium text-zinc-900">{user.name}</span><span className="block truncate text-xs text-zinc-500">{user.email}</span></span>}
       </button>
       {open && (
-        <div role="menu" className={cx("anim-up absolute z-50 w-64 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-zinc-200", side ? "bottom-0 left-full ml-3" : "right-0 mt-2")}>
+        <div role="menu" className={cx("anim-up absolute z-50 w-64 glass-strong overflow-hidden rounded-xl py-1", side ? "bottom-0 left-full ml-3" : "right-0 mt-2")}>
           <div className="border-b border-zinc-100 px-4 py-3">
             <div className="truncate text-sm font-semibold text-zinc-900">{user.name}</div>
             <div className="truncate text-xs text-zinc-500">{user.email}</div>
@@ -74,7 +74,7 @@ function Shell({ session, path, children }) {
   };
   return (
     <div className="min-h-screen md:flex">
-      <aside className={cx("sticky top-0 hidden h-screen shrink-0 flex-col border-r border-zinc-200 bg-white p-3 transition-[width] duration-300 md:flex", open ? "w-56" : "w-[4.5rem]")}>
+      <aside className={cx("sticky top-0 hidden h-screen shrink-0 glass flex-col rounded-none border-y-0 border-l-0 p-3 transition-[width] duration-300 md:flex", open ? "w-56" : "w-[4.5rem]")}>
         <div className="mb-4 flex items-center justify-between px-1.5 pt-1"><Logo label={open} /></div>
         <button type="button" onClick={toggle} aria-label={open ? "Collapse sidebar" : "Expand sidebar"} title={open ? "Collapse" : "Expand"}
           className="mb-3 grid h-8 w-8 place-items-center self-start rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700">
@@ -93,17 +93,17 @@ function Shell({ session, path, children }) {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200 bg-white/90 px-4 py-2.5 backdrop-blur md:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between glass-strong rounded-none border-x-0 border-t-0 px-4 py-2.5 md:hidden">
           <Logo />
           <UserMenu user={session.user} />
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 pb-24 md:pb-8">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 py-6 pb-24 md:pb-8"><div key={path.split("/")[1]} className="anim-up">{children}</div></main>
         <footer className="mx-auto hidden max-w-6xl px-4 pb-8 text-xs text-zinc-400 md:block">
           Assignment build: test emails only go to your own address. Nothing is ever sent to founders.
         </footer>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-zinc-200 bg-white/95 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 glass-strong grid grid-cols-4 rounded-none border-x-0 border-b-0 md:hidden">
         {NAV.map((n) => (
           <Link key={n.to} to={n.to} className={cx("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", isActive(path, n.to) ? "text-zinc-900" : "text-zinc-400")}>
             {n.icon}{n.label}

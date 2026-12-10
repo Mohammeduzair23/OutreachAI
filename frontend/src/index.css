@@ -5,9 +5,46 @@
 html { scroll-behavior: smooth; }
 .tabular { font-variant-numeric: tabular-nums; }
 
-@keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
-.anim-up { animation: fade-up .35s ease-out both; }
-.anim-in { animation: slide-in .25s ease-out both; }
+/* Blur-in: elements sharpen as they rise into place. The end state is `filter: none` (not blur(0)) so
+   finished elements do not keep a containing block for fixed-position children. */
+@keyframes fade-up { from { opacity: 0; transform: translateY(14px); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(8px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.anim-up { animation: fade-up .55s cubic-bezier(.22, 1, .36, 1) both; }
+.anim-in { animation: slide-in .4s cubic-bezier(.22, 1, .36, 1) both; }
+.anim-pop { animation: pop-in .35s cubic-bezier(.22, 1, .36, 1) both; }
+.anim-fade { animation: fade-in .25s ease-out both; }
 @keyframes float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(24px, 18px); } }
 .anim-float { animation: float 12s ease-in-out infinite; }
+
+/* ---- Glass + aurora design layer ---- */
+body { background: #f3f4fa; }
+body::before {   /* soft colour haze behind everything; the frosted panels blur it */
+  content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none; will-change: transform;
+  background:
+    radial-gradient(40% 35% at 18% 20%, rgb(99 102 241 / .26), transparent 70%),
+    radial-gradient(35% 35% at 82% 12%, rgb(56 189 248 / .22), transparent 70%),
+    radial-gradient(40% 40% at 75% 80%, rgb(244 114 182 / .18), transparent 70%),
+    radial-gradient(35% 35% at 15% 85%, rgb(251 191 36 / .13), transparent 70%);
+  filter: blur(40px);
+  animation: aurora 26s ease-in-out infinite alternate;
+}
+@keyframes aurora { from { transform: translate3d(-2%, -1%, 0) scale(1); } to { transform: translate3d(3%, 2%, 0) scale(1.08); } }
+
+.glass, .glass-strong, .glass-dark {
+  -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%);
+}
+.glass { background: rgb(255 255 255 / .62); border: 1px solid rgb(255 255 255 / .75); box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 10px 30px -10px rgb(15 23 42 / .12); }
+.glass-strong { background: rgb(255 255 255 / .82); border: 1px solid rgb(255 255 255 / .85); box-shadow: 0 1px 2px rgb(15 23 42 / .05), 0 20px 50px -12px rgb(15 23 42 / .25); }
+.glass-dark { background: rgb(24 24 27 / .82); border: 1px solid rgb(255 255 255 / .08); box-shadow: 0 12px 40px -8px rgb(0 0 0 / .45); }
+
+@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+.shimmer { background: linear-gradient(90deg, rgb(228 228 231 / .55) 25%, rgb(255 255 255 / .8) 50%, rgb(228 228 231 / .55) 75%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+@keyframes text-flow { to { background-position: 200% center; } }
+.text-shimmer { background: linear-gradient(90deg, #a1a1aa, #6366f1, #0ea5e9, #a1a1aa); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: text-flow 6s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  html { scroll-behavior: auto; }
+}

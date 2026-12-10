@@ -4,6 +4,7 @@ import { WEIGHTS, cx, initials, known, navigate, useDebounced } from "../lib.js"
 import { Bar, Button, Card, Chip, Link, MatchPill, Modal, ScoreRing, Skeleton, useToast } from "../ui.jsx";
 
 const PAGE_SIZE = 10;
+const MAX_BATCH = 10;   // drafts created per click: keeps the batch quick and the review manageable
 const SHORT = { skills: "Skills", industry: "Interests", education: "Education", experience: "Experience", location: "Location" };
 
 function MiniBars({ components }) {
@@ -18,12 +19,17 @@ function MiniBars({ components }) {
   );
 }
 
-function Row({ item, rank, onOpen, delay }) {
+function Row({ item, rank, onOpen, delay, checked, drafted, onToggle }) {
   const topReason = item.reasons[0];
   const chips = WEIGHTS.filter((w) => item.components[w.key] > 0);
   return (
+    <div className="relative">
+    <input type="checkbox" checked={checked} disabled={drafted} onChange={() => onToggle(item.founderId)}
+      aria-label={`Select ${item.startupName}`} title={drafted ? "A draft already exists" : "Select to create a draft"}
+      className="absolute left-4 top-1/2 z-10 h-4 w-4 -translate-y-1/2 cursor-pointer accent-zinc-900 disabled:cursor-not-allowed disabled:opacity-40" />
     <button onClick={() => onOpen(item.founderId)} style={{ animationDelay: `${delay}ms` }}
-      className="anim-up group flex w-full items-center gap-4 rounded-xl bg-white p-4 text-left shadow-sm ring-1 ring-zinc-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-zinc-400">
+      className={cx("anim-up group flex w-full items-center gap-4 rounded-xl p-4 pl-12 text-left shadow-sm ring-1 transition hover:-translate-y-0.5 hover:shadow-md",
+        checked ? "bg-white/90 ring-2 ring-zinc-900" : "bg-white/60 ring-zinc-200/70 backdrop-blur-md hover:bg-white/85 hover:ring-zinc-300")}>
       <span className="hidden w-6 text-center text-sm font-medium text-zinc-400 sm:block">{rank}</span>
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-zinc-100 text-sm font-semibold text-zinc-700 transition group-hover:bg-zinc-900 group-hover:text-white">{initials(item.startupName)}</span>
       <span className="min-w-0 flex-1">
@@ -31,12 +37,14 @@ function Row({ item, rank, onOpen, delay }) {
         <span className="block truncate text-sm text-zinc-500">{[item.founderName, item.designation].filter(Boolean).join(" · ")}{known(item.location) ? ` · ${item.location}` : ""}</span>
         <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {chips.length ? chips.map((w) => <Chip key={w.key} tone="indigo">{SHORT[w.key]} {item.components[w.key]}</Chip>) : <Chip>No overlap with your profile yet</Chip>}
+          {drafted && <Chip tone="slate">Drafted ✓</Chip>}
         </span>
         {topReason && <span className="mt-1.5 block truncate text-xs text-zinc-500">{topReason}</span>}
       </span>
       <span className="hidden sm:block"><MiniBars components={item.components} /></span>
       <MatchPill score={item.score} className="self-start" />
     </button>
+    </div>
   );
 }
 
@@ -168,6 +176,38 @@ export default function Discover() {
   const [error, setError] = useState("");
   const [openId, setOpenId] = useState(null);
   const [showHow, setShowHow] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());
+  const [drafted, setDrafted] = useState(() => new Set());   // founders who already have a draft
+  const [creating, setCreating] = useState(null);            // { done, total } while a batch runs
+
+  useEffect(() => {
+    api("/api/drafts").then((l) => setDrafted(new Set(l.map((d) => d.founderId)))).catch(() => { /* only used to skip duplicates */ });
+  }, []);
+
+  function toggle(id) {
+    const next = new Set(picked);
+    if (next.has(id)) next.delete(id);
+    else if (next.size >= MAX_BATCH) return toast.error(`You can create up to ${MAX_BATCH} drafts at a time`);
+    else next.add(id);
+    setPicked(next);
+  }
+  const selectTop = () => setPicked(new Set(items.filter((i) => !drafted.has(i.founderId)).slice(0, 5).map((i) => i.founderId)));
+
+  async function createDrafts() {
+    const ids = [...picked].filter((id) => !drafted.has(id));
+    setCreating({ done: 0, total: ids.length });
+    const made = [];
+    for (const founderId of ids) {
+      try { made.push((await api("/api/drafts", { method: "POST", body: { founderId } })).id); } catch { /* counted as failed below */ }
+      setCreating((c) => ({ ...c, done: c.done + 1 }));
+    }
+    setCreating(null);
+    setPicked(new Set());
+    if (!made.length) return toast.error("Could not create the drafts. Please try again.");
+    const failed = ids.length - made.length;
+    toast.success(`Created ${made.length} draft${made.length > 1 ? "s" : ""}${failed ? `, ${failed} failed` : ""}. Review each one before you use it.`);
+    navigate(`/drafts/${made[made.length - 1]}`);   // newest first, so the "n of N" stepper walks through the whole batch
+  }
 
   const dMin = useDebounced(minScore, 300);
   const dLoc = useDebounced(location, 400);
@@ -218,7 +258,7 @@ export default function Discover() {
       </div>
 
       {!loading && top && top.score > 0 && (
-        <div className="anim-up flex items-center justify-between gap-3 rounded-xl bg-zinc-900 px-4 py-3 text-sm text-white">
+        <div className="anim-up glass-dark flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm text-white">
           <span className="min-w-0 truncate">Best match right now: <strong>{top.startupName}</strong> · {top.founderName}</span>
           <button onClick={() => setOpenId(top.founderId)} className="shrink-0 rounded-lg bg-white px-3 py-1 text-xs font-semibold text-zinc-900 transition hover:bg-zinc-100 active:scale-95">View</button>
         </div>
@@ -242,6 +282,17 @@ export default function Discover() {
         </label>
       </Card>
 
+      {picked.size > 0 && (
+        <div role="region" aria-label="Create drafts" className="anim-up fixed bottom-20 left-1/2 z-40 glass-dark flex -translate-x-1/2 items-center gap-3 rounded-2xl py-2 pl-5 pr-2 text-sm text-white md:bottom-6">
+          <span className="tabular">{picked.size} selected</span>
+          <button onClick={() => setPicked(new Set())} disabled={!!creating} className="text-zinc-400 hover:text-white disabled:opacity-40">Clear</button>
+          <button onClick={createDrafts} disabled={!!creating}
+            className="rounded-xl bg-white px-4 py-2 font-semibold text-zinc-900 transition hover:bg-zinc-100 active:scale-95 disabled:opacity-70">
+            {creating ? `Creating ${creating.done}/${creating.total}…` : `Create ${picked.size} draft${picked.size > 1 ? "s" : ""}`}
+          </button>
+        </div>
+      )}
+
       {allZero && (
         <div className="anim-up rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-100">
           Nothing in your profile overlaps with these startups yet, so everyone scores 0. <Link to="/onboarding" className="font-medium underline">Add skills and interests</Link> to see a real ranking.
@@ -249,9 +300,20 @@ export default function Discover() {
       )}
       {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
 
+      {!loading && items.length > 0 && (
+        <div className="flex items-center justify-between text-sm text-zinc-500">
+          <span>Tick founders to create drafts in one go (up to {MAX_BATCH}).</span>
+          <span className="flex gap-3">
+            <button onClick={selectTop} className="font-medium text-zinc-700 hover:text-zinc-900">Select top 5</button>
+            {picked.size > 0 && <button onClick={() => setPicked(new Set())} className="hover:text-zinc-800">Clear</button>}
+          </span>
+        </div>
+      )}
+
       <div className="space-y-3">
         {loading && Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}
-        {!loading && items.map((item, i) => <Row key={item.founderId} item={item} rank={i + 1} onOpen={setOpenId} delay={Math.min(i, 8) * 40} />)}
+        {!loading && items.map((item, i) => <Row key={item.founderId} item={item} rank={i + 1} onOpen={setOpenId} delay={Math.min(i, 8) * 40}
+          checked={picked.has(item.founderId)} drafted={drafted.has(item.founderId)} onToggle={toggle} />)}
         {!loading && !error && items.length === 0 && (
           <Card className="py-10 text-center text-zinc-500">
             No founders match these filters.{" "}
